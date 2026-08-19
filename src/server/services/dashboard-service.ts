@@ -41,11 +41,11 @@ function toView(subscription: Subscription, now: Date): SubscriptionView {
   };
 }
 
+/**
+ * Ordered by renewal urgency only. Status is deliberately not a sort key so
+ * pausing a row greys it in place instead of making it jump down the table.
+ */
 function compareByUrgency(a: SubscriptionView, b: SubscriptionView): number {
-  if (a.status !== b.status) {
-    return a.status === "ACTIVE" ? -1 : 1;
-  }
-
   if (a.daysUntilRenewal !== b.daysUntilRenewal) {
     return a.daysUntilRenewal - b.daysUntilRenewal;
   }
