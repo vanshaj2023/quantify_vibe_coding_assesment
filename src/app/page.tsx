@@ -8,7 +8,7 @@ export default async function DashboardPage() {
 
   return (
     <main>
-      <Dashboard payload={payload} />
+      <Dashboard initialPayload={payload} />
     </main>
   );
 }

@@ -1,16 +1,18 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatCalendarDate } from "@/lib/format";
 import type { DashboardPayload } from "@/server/domain/types";
 import { MetricsRow } from "./metrics-row";
+import { SubscriptionForm } from "./subscription-form";
 
 interface DashboardProps {
-  payload: DashboardPayload;
+  initialPayload: DashboardPayload;
 }
 
-export function Dashboard({ payload }: DashboardProps) {
+export function Dashboard({ initialPayload }: DashboardProps) {
+  const [payload, setPayload] = useState(initialPayload);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function Dashboard({ payload }: DashboardProps) {
       </header>
 
       <MetricsRow payload={payload} />
+      <SubscriptionForm onCreated={setPayload} />
     </div>
   );
 }
