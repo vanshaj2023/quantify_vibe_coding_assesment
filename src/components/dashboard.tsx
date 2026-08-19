@@ -1,9 +1,13 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ApiRequestError, updateSubscriptionStatus } from "@/lib/api-client";
 import { formatCalendarDate } from "@/lib/format";
-import type { DashboardPayload } from "@/server/domain/types";
+import type {
+  DashboardPayload,
+  SubscriptionStatus,
+} from "@/server/domain/types";
 import { MetricsRow } from "./metrics-row";
 import { SubscriptionForm } from "./subscription-form";
 import { SubscriptionTable } from "./subscription-table";
@@ -14,6 +18,10 @@ interface DashboardProps {
 
 export function Dashboard({ initialPayload }: DashboardProps) {
   const [payload, setPayload] = useState(initialPayload);
+  const [pendingStatuses, setPendingStatuses] = useState<
+    Record<string, SubscriptionStatus | undefined>
+  >({});
+  const [error, setError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,6 +37,53 @@ export function Dashboard({ initialPayload }: DashboardProps) {
 
     return () => context.revert();
   }, []);
+
+  /**
+   * The clicked row flips to its new status immediately so the grey-out is
+   * instant, while every number on the page keeps coming from the server
+   * response that lands a moment later.
+   */
+  const subscriptions = useMemo(
+    () =>
+      payload.subscriptions.map((subscription) => {
+        const optimisticStatus = pendingStatuses[subscription.id];
+
+        return optimisticStatus
+          ? { ...subscription, status: optimisticStatus }
+          : subscription;
+      }),
+    [payload.subscriptions, pendingStatuses],
+  );
+
+  const pendingIds = useMemo(
+    () => new Set(Object.keys(pendingStatuses)),
+    [pendingStatuses],
+  );
+
+  async function handleStatusChange(
+    id: string,
+    status: SubscriptionStatus,
+  ): Promise<void> {
+    setError(null);
+    setPendingStatuses((current) => ({ ...current, [id]: status }));
+
+    try {
+      setPayload(await updateSubscriptionStatus(id, status));
+    } catch (cause) {
+      setError(
+        cause instanceof ApiRequestError
+          ? cause.message
+          : "Could not reach the server. Please try again.",
+      );
+    } finally {
+      setPendingStatuses((current) => {
+        const next = { ...current };
+        delete next[id];
+
+        return next;
+      });
+    }
+  }
 
   return (
     <div
@@ -50,7 +105,18 @@ export function Dashboard({ initialPayload }: DashboardProps) {
 
       <MetricsRow payload={payload} />
       <SubscriptionForm onCreated={setPayload} />
-      <SubscriptionTable subscriptions={payload.subscriptions} />
+
+      {error ? (
+        <p role="alert" className="text-danger mt-4 text-sm">
+          {error}
+        </p>
+      ) : null}
+
+      <SubscriptionTable
+        subscriptions={subscriptions}
+        pendingIds={pendingIds}
+        onStatusChange={handleStatusChange}
+      />
     </div>
   );
 }

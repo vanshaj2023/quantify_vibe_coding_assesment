@@ -4,11 +4,17 @@ import {
   formatCurrencyFromCents,
   formatDayCount,
 } from "@/lib/format";
-import type { SubscriptionView } from "@/server/domain/types";
+import type {
+  SubscriptionStatus,
+  SubscriptionView,
+} from "@/server/domain/types";
 import { RenewalBadge } from "./renewal-badge";
+import { StatusToggle } from "./status-toggle";
 
 interface SubscriptionRowProps {
   subscription: SubscriptionView;
+  isPending: boolean;
+  onStatusChange: (id: string, status: SubscriptionStatus) => void;
 }
 
 const ACCENT_BY_STATE: Record<SubscriptionView["renewalState"], string> = {
@@ -29,21 +35,30 @@ const DAY_TONE_BY_STATE: Record<SubscriptionView["renewalState"], string> = {
   SCHEDULED: "text-muted",
 };
 
-export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
+const CELL = "border-b border-line px-4 py-4 align-middle";
+
+export function SubscriptionRow({
+  subscription,
+  isPending,
+  onStatusChange,
+}: SubscriptionRowProps) {
   const isPaused = subscription.status === "PAUSED";
   const isYearly = subscription.billingCycle === "YEARLY";
 
-  const cellClass = "border-b border-line px-4 py-4 align-middle";
+  /** The toggle keeps full contrast so a paused row can still be brought back. */
+  const dataCell = `${CELL} transition-opacity duration-300 ${
+    isPaused ? "opacity-40" : "opacity-100"
+  }`;
 
   return (
     <tr
       data-row-id={subscription.id}
-      className={`transition-opacity duration-300 ${
-        isPaused ? "opacity-40" : TINT_BY_STATE[subscription.renewalState]
+      className={`transition-colors duration-300 ${
+        isPaused ? "" : TINT_BY_STATE[subscription.renewalState]
       }`}
     >
       <td
-        className={`${cellClass} border-l-2 ${
+        className={`${dataCell} border-l-2 ${
           isPaused
             ? "border-l-transparent"
             : ACCENT_BY_STATE[subscription.renewalState]
@@ -55,29 +70,27 @@ export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
           >
             {subscription.serviceName}
           </span>
-          {isPaused ? null : (
-            <RenewalBadge state={subscription.renewalState} />
-          )}
+          {isPaused ? null : <RenewalBadge state={subscription.renewalState} />}
         </div>
       </td>
 
-      <td className={`${cellClass} text-muted`}>
+      <td className={`${dataCell} text-muted`}>
         {formatBillingCycle(subscription.billingCycle)}
       </td>
 
-      <td className={`${cellClass} font-mono whitespace-nowrap`}>
+      <td className={`${dataCell} font-mono whitespace-nowrap`}>
         {formatCurrencyFromCents(subscription.costCents)}
       </td>
 
       <td
-        className={`${cellClass} font-mono whitespace-nowrap ${
+        className={`${dataCell} font-mono whitespace-nowrap ${
           isYearly ? "text-ink" : "text-muted"
         }`}
       >
         {formatCurrencyFromCents(subscription.monthlyCostCents)}
       </td>
 
-      <td className={`${cellClass} whitespace-nowrap`}>
+      <td className={`${dataCell} whitespace-nowrap`}>
         <div className="flex flex-col">
           <span>{formatCalendarDate(subscription.nextRenewalDate)}</span>
           <span
@@ -92,10 +105,13 @@ export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
         </div>
       </td>
 
-      <td className={cellClass}>
-        <span className={isPaused ? "text-muted" : "text-ink"}>
-          {isPaused ? "Paused" : "Active"}
-        </span>
+      <td className={CELL}>
+        <StatusToggle
+          status={subscription.status}
+          serviceName={subscription.serviceName}
+          isPending={isPending}
+          onChange={(status) => onStatusChange(subscription.id, status)}
+        />
       </td>
     </tr>
   );

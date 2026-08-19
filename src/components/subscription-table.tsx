@@ -2,11 +2,16 @@
 
 import gsap from "gsap";
 import { useEffect, useRef } from "react";
-import type { SubscriptionView } from "@/server/domain/types";
+import type {
+  SubscriptionStatus,
+  SubscriptionView,
+} from "@/server/domain/types";
 import { SubscriptionRow } from "./subscription-row";
 
 interface SubscriptionTableProps {
   subscriptions: SubscriptionView[];
+  pendingIds: ReadonlySet<string>;
+  onStatusChange: (id: string, status: SubscriptionStatus) => void;
 }
 
 const COLUMNS = [
@@ -18,7 +23,11 @@ const COLUMNS = [
   "Status",
 ];
 
-export function SubscriptionTable({ subscriptions }: SubscriptionTableProps) {
+export function SubscriptionTable({
+  subscriptions,
+  pendingIds,
+  onStatusChange,
+}: SubscriptionTableProps) {
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const knownIdsRef = useRef<Set<string> | null>(null);
 
@@ -105,6 +114,8 @@ export function SubscriptionTable({ subscriptions }: SubscriptionTableProps) {
                 <SubscriptionRow
                   key={subscription.id}
                   subscription={subscription}
+                  isPending={pendingIds.has(subscription.id)}
+                  onStatusChange={onStatusChange}
                 />
               ))}
             </tbody>
