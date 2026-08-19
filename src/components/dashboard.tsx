@@ -6,6 +6,7 @@ import { formatCalendarDate } from "@/lib/format";
 import type { DashboardPayload } from "@/server/domain/types";
 import { MetricsRow } from "./metrics-row";
 import { SubscriptionForm } from "./subscription-form";
+import { SubscriptionTable } from "./subscription-table";
 
 interface DashboardProps {
   initialPayload: DashboardPayload;
@@ -49,6 +50,7 @@ export function Dashboard({ initialPayload }: DashboardProps) {
 
       <MetricsRow payload={payload} />
       <SubscriptionForm onCreated={setPayload} />
+      <SubscriptionTable subscriptions={payload.subscriptions} />
     </div>
   );
 }
