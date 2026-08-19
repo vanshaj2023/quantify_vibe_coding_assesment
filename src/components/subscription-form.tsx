@@ -103,18 +103,23 @@ export function SubscriptionForm({ onCreated }: SubscriptionFormProps) {
           <label htmlFor="cost" className={labelClass}>
             Cost
           </label>
-          <input
-            id="cost"
-            name="cost"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
-            placeholder="649.00"
-            value={form.cost}
-            onChange={(event) => update("cost", event.target.value)}
-            className={`${fieldClass} font-mono`}
-          />
+          <div className="relative">
+            <span className="text-muted pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-sm">
+              ₹
+            </span>
+            <input
+              id="cost"
+              name="cost"
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              placeholder="649.00"
+              value={form.cost}
+              onChange={(event) => update("cost", event.target.value)}
+              className={`${fieldClass} pl-8 font-mono`}
+            />
+          </div>
         </div>
 
         <div className="grid gap-2">
