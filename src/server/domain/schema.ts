@@ -2,9 +2,12 @@ import { z } from "zod";
 import { MAX_COST_MAJOR_UNITS, MAX_SERVICE_NAME_LENGTH } from "@/server/config";
 import { isCalendarDate } from "./renewal-engine";
 
-const costSchema = z.coerce
-  .number()
-  .refine(Number.isFinite, "Cost must be a valid number.")
+const costSchema = z
+  .preprocess(
+    (value) => (typeof value === "string" ? Number(value.trim()) : value),
+    z.number({ error: "Cost must be a number greater than zero." }),
+  )
+  .refine(Number.isFinite, "Cost must be a number greater than zero.")
   .refine((value) => value > 0, "Cost must be greater than zero.")
   .refine(
     (value) => value <= MAX_COST_MAJOR_UNITS,
@@ -17,7 +20,7 @@ const costSchema = z.coerce
 
 export const createSubscriptionSchema = z.object({
   serviceName: z
-    .string("Service name is required.")
+    .string({ error: "Service name is required." })
     .trim()
     .min(1, "Service name is required.")
     .max(
@@ -25,9 +28,11 @@ export const createSubscriptionSchema = z.object({
       `Service name must be ${MAX_SERVICE_NAME_LENGTH} characters or fewer.`,
     ),
   cost: costSchema,
-  billingCycle: z.enum(["MONTHLY", "YEARLY"]),
+  billingCycle: z.enum(["MONTHLY", "YEARLY"], {
+    error: "Billing cycle must be either MONTHLY or YEARLY.",
+  }),
   nextRenewalDate: z
-    .string("Renewal date is required.")
+    .string({ error: "Renewal date is required." })
     .refine(
       isCalendarDate,
       "Renewal date must be a real date in YYYY-MM-DD format.",
@@ -35,7 +40,9 @@ export const createSubscriptionSchema = z.object({
 });
 
 export const updateStatusSchema = z.object({
-  status: z.enum(["ACTIVE", "PAUSED"]),
+  status: z.enum(["ACTIVE", "PAUSED"], {
+    error: "Status must be either ACTIVE or PAUSED.",
+  }),
 });
 
 export type CreateSubscriptionInput = z.infer<typeof createSubscriptionSchema>;
