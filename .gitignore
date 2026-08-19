@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# agent tooling
+.claude/
+CLAUDE.md
+AGENTS.md
+
+# local runtime data store (seeded on first request)
+/data/
