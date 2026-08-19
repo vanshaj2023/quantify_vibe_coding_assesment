@@ -53,6 +53,17 @@ export function toCalendarDate(instant: Date): string {
   return `${valueOf("year")}-${valueOf("month")}-${valueOf("day")}`;
 }
 
+export function shiftCalendarDate(base: string, days: number): string {
+  const parsed = parseCalendarDate(base);
+  if (!parsed) {
+    throw new InvalidCalendarDateError(base);
+  }
+
+  const shifted = new Date(parsed.getTime() + days * MILLISECONDS_PER_DAY);
+
+  return shifted.toISOString().slice(0, 10);
+}
+
 /**
  * Whole-day gap between today and a renewal date. Both sides are collapsed to
  * UTC midnight before subtracting, so the count is an exact integer that never
